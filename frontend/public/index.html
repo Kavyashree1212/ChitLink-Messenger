@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChitLink Messenger</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+    body{background:#111b21;color:#e9edef;height:100vh;overflow:hidden;}
+
+    .auth-wrap{display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#111b21 0%,#1a2632 100%);}
+    .auth-box{background:#202c33;border-radius:16px;padding:44px 40px;width:400px;box-shadow:0 8px 40px rgba(0,0,0,0.6);}
+    .auth-logo{text-align:center;margin-bottom:32px;}
+    .auth-logo .icon{width:72px;height:72px;background:linear-gradient(135deg,#00a884,#025c4c);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:14px;}
+    .auth-logo h1{font-size:28px;font-weight:700;}
+    .auth-logo p{color:#8696a0;font-size:13px;margin-top:4px;}
+    .form-group{margin-top:16px;}
+    .form-group label{font-size:12px;color:#8696a0;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;}
+    .form-group input{width:100%;padding:13px 16px;background:#2a3942;border:1px solid #2a3942;border-radius:8px;color:#e9edef;font-size:14px;outline:none;transition:border-color .2s;}
+    .form-group input:focus{border-color:#00a884;}
+    .form-group input::placeholder{color:#8696a0;}
+    .btn-primary{width:100%;padding:14px;margin-top:24px;background:#00a884;border:none;border-radius:8px;color:#111b21;font-size:15px;font-weight:700;cursor:pointer;transition:background .2s;}
+    .btn-primary:hover{background:#06cf9c;}
+    .btn-primary:disabled{background:#2a3942;color:#8696a0;cursor:not-allowed;}
+    .auth-switch{text-align:center;margin-top:18px;font-size:13px;color:#8696a0;}
+    .auth-switch a{color:#00a884;cursor:pointer;font-weight:600;}
+    .err{color:#f15c6d;font-size:12px;margin-top:10px;text-align:center;min-height:18px;}
+
+    #app{display:none;height:100vh;flex-direction:row;}
+
+    .sidebar{width:380px;background:#111b21;display:flex;flex-direction:column;border-right:1px solid #2a3942;flex-shrink:0;}
+    .sidebar-top{padding:14px 16px;background:#202c33;display:flex;align-items:center;justify-content:space-between;}
+    .me-info{display:flex;align-items:center;gap:10px;}
+    .av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#00a884,#025c4c);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;text-transform:uppercase;}
+    .av.lg{width:50px;height:50px;font-size:20px;}
+    .me-name{font-size:15px;font-weight:600;}
+    .me-handle{font-size:12px;color:#8696a0;}
+    .icon-btn{background:none;border:none;color:#8696a0;font-size:18px;cursor:pointer;padding:7px;border-radius:50%;transition:background .15s;line-height:1;}
+    .icon-btn:hover{background:#2a3942;color:#e9edef;}
+
+    .search-wrap{padding:10px 12px;background:#111b21;border-bottom:1px solid #2a3942;}
+    .search-wrap input{width:100%;padding:9px 16px 9px 36px;background:#202c33;border:none;border-radius:8px;color:#e9edef;font-size:14px;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238696a0' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;}
+    .search-wrap input::placeholder{color:#8696a0;}
+
+    .contacts{flex:1;overflow-y:auto;}
+    .contacts::-webkit-scrollbar{width:6px;}
+    .contacts::-webkit-scrollbar-thumb{background:#2a3942;border-radius:3px;}
+    .contact-item{padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;border-bottom:1px solid #1e2d34;transition:background .15s;}
+    .contact-item:hover,.contact-item.active{background:#2a3942;}
+    .contact-info{flex:1;min-width:0;}
+    .contact-row{display:flex;justify-content:space-between;align-items:center;}
+    .cname{font-size:15px;font-weight:500;display:flex;align-items:center;gap:5px;}
+    .ctime{font-size:11px;color:#8696a0;white-space:nowrap;}
+    .clast{font-size:13px;color:#8696a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;max-width:220px;}
+    .cunread{background:#00a884;color:#111b21;border-radius:50%;min-width:20px;height:20px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;margin-left:6px;flex-shrink:0;}
+    .empty-contacts{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8696a0;gap:12px;padding:40px 20px;text-align:center;}
+    .empty-contacts .big-icon{font-size:52px;opacity:.4;}
+
+    .main{flex:1;display:flex;flex-direction:column;background:#0b141a;}
+    .no-chat-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8696a0;gap:14px;}
+    .no-chat-screen .big{font-size:80px;opacity:.15;}
+    .no-chat-screen h2{font-size:22px;color:#d1d7db;font-weight:300;}
+    .no-chat-screen p{font-size:13px;max-width:280px;text-align:center;line-height:1.7;}
+
+    .chat-header{padding:12px 16px;background:#202c33;display:flex;align-items:center;gap:12px;border-bottom:1px solid #2a3942;flex-shrink:0;}
+    .hname{font-size:16px;font-weight:600;}
+    .henc{font-size:12px;color:#8696a0;margin-top:2px;}
+    .henc span{color:#00a884;}
+
+    .messages{flex:1;overflow-y:auto;padding:12px 8%;background:#0b141a;display:flex;flex-direction:column;gap:2px;}
+    .messages::-webkit-scrollbar{width:6px;}
+    .messages::-webkit-scrollbar-thumb{background:#2a3942;border-radius:3px;}
+    .bubble-wrap{display:flex;margin:2px 0;}
+    .bubble-wrap.sent{justify-content:flex-end;}
+    .bubble-wrap.received{justify-content:flex-start;}
+    .bubble{max-width:62%;padding:8px 12px 22px;border-radius:8px;font-size:14px;line-height:1.5;word-break:break-word;position:relative;box-shadow:0 1px 2px rgba(0,0,0,0.3);}
+    .bubble.sent{background:#005c4b;border-top-right-radius:0;}
+    .bubble.received{background:#202c33;border-top-left-radius:0;}
+    .bubble .btext{color:#e9edef;}
+    .bubble .btime{font-size:10px;color:#8696a0;position:absolute;bottom:5px;right:10px;}
+    .date-divider{text-align:center;margin:12px 0;}
+    .date-divider span{background:#182229;color:#8696a0;font-size:12px;padding:5px 14px;border-radius:8px;}
+
+    .chat-input-area{padding:10px 16px;background:#202c33;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+    .chat-input-area input{flex:1;padding:12px 18px;background:#2a3942;border:none;border-radius:24px;color:#e9edef;font-size:14px;outline:none;}
+    .chat-input-area input::placeholder{color:#8696a0;}
+    .send-btn{width:46px;height:46px;border-radius:50%;background:#00a884;border:none;color:#111b21;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s;}
+    .send-btn:hover{background:#06cf9c;}
+
+    /* Toast */
+    .toast{position:fixed;top:20px;right:20px;background:#202c33;border:1px solid #2a3942;border-left:4px solid #00a884;color:#e9edef;padding:14px 18px;border-radius:10px;font-size:14px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;gap:12px;animation:slideIn .3s ease;max-width:320px;cursor:pointer;}
+    @keyframes slideIn{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:999;}
+    .modal{background:#202c33;border-radius:14px;padding:28px;width:320px;}
+    .modal h3{font-size:18px;font-weight:600;margin-bottom:6px;}
+    .modal p{font-size:13px;color:#8696a0;margin-bottom:20px;}
+    .platform-btn{width:100%;padding:12px 16px;background:#2a3942;border:none;border-radius:8px;color:#e9edef;font-size:14px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:10px;margin-bottom:10px;transition:background .15s;}
+    .platform-btn:hover{background:#3d5466;}
+    .modal-cancel{width:100%;padding:11px;background:transparent;border:1px solid #2a3942;border-radius:8px;color:#8696a0;font-size:14px;cursor:pointer;}
+    .modal-cancel:hover{background:#2a3942;}
+    .hidden{display:none!important;}
+    .bv{color:#00a884;font-size:13px;}
+  </style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authWrap" class="auth-wrap">
+  <div id="loginBox" class="auth-box">
+    <div class="auth-logo">
+      <div class="icon">💬</div>
+      <h1>ChitLink</h1>
+      <p>Secure · Encrypted · Verified</p>
+    </div>
+    <div class="form-group"><label>Email</label><input id="lEmail" type="email" placeholder="Enter your email" onkeydown="if(event.key==='Enter')login()"/></div>
+    <div class="form-group"><label>Password</label><input id="lPass" type="password" placeholder="Enter your password" onkeydown="if(event.key==='Enter')login()"/></div>
+    <p class="err" id="lErr"></p>
+    <button class="btn-primary" id="lBtn" onclick="login()">Login</button>
+    <div class="auth-switch">Don't have an account? <a onclick="show('registerBox')">Register</a></div>
+  </div>
+  <div id="registerBox" class="auth-box hidden">
+    <div class="auth-logo">
+      <div class="icon">✨</div>
+      <h1>Create Account</h1>
+      <p>Join ChitLink today</p>
+    </div>
+    <div class="form-group"><label>Full Name</label><input id="rName" type="text" placeholder="Your full name"/></div>
+    <div class="form-group"><label>Username</label><input id="rUser" type="text" placeholder="Choose a username"/></div>
+    <div class="form-group"><label>Email</label><input id="rEmail" type="email" placeholder="Enter your email"/></div>
+    <div class="form-group"><label>Password</label><input id="rPass" type="password" placeholder="Create a password" onkeydown="if(event.key==='Enter')register()"/></div>
+    <p class="err" id="rErr"></p>
+    <button class="btn-primary" onclick="register()">Create Account</button>
+    <div class="auth-switch">Already have an account? <a onclick="show('loginBox')">Login</a></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="me-info">
+        <div class="av" id="myAv">?</div>
+        <div>
+          <div class="me-name" id="myName">...</div>
+          <div class="me-handle" id="myHandle"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:2px;">
+        <button class="icon-btn" onclick="showVerifyModal()" title="Get Verified">🛡️</button>
+        <button class="icon-btn" onclick="logout()" title="Logout">⏻</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input id="searchInput" type="text" placeholder="Search users..." oninput="onSearch(this.value)"/>
+    </div>
+    <div class="contacts" id="contactList">
+      <div class="empty-contacts">
+        <div class="big-icon">💬</div>
+        <div style="font-size:15px;font-weight:500;color:#e9edef;">No conversations yet</div>
+        <div style="font-size:13px;">Search for a user to start chatting</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="no-chat-screen" id="noChatScreen">
+      <div class="big">💬</div>
+      <h2>ChitLink Messenger</h2>
+      <p>Search for a user and start a secure encrypted conversation.</p>
+      <div style="font-size:12px;color:#8696a0;margin-top:8px;">🔒 End-to-end encrypted with AES</div>
+    </div>
+    <div id="chatBox" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+      <div class="chat-header">
+        <div class="av lg" id="chatAv">?</div>
+        <div>
+          <div class="hname" id="chatName">-</div>
+          <div class="henc">🔒 <span>AES Encrypted</span> · Messages are secure</div>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="chat-input-area">
+        <input id="msgInput" type="text" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMessage()"/>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VERIFY MODAL -->
+<div class="modal-overlay hidden" id="verifyModal">
+  <div class="modal">
+    <h3>🛡️ Get Verified</h3>
+    <p>Link your social account to get a verified badge.</p>
+    <button class="platform-btn" onclick="verifySocial('instagram')">📸 Instagram</button>
+    <button class="platform-btn" onclick="verifySocial('linkedin')">💼 LinkedIn</button>
+    <button class="platform-btn" onclick="verifySocial('facebook')">📘 Facebook</button>
+    <button class="modal-cancel" onclick="hideVerifyModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8080';
+  let token = sessionStorage.getItem('cl_token');
+  let myId  = sessionStorage.getItem('cl_id');
+  let currentChat  = null;
+  let inboxTimer   = null;
+  let msgTimer     = null;
+  let recentChats  = {};      // uid -> {name, username, verified, lastMsg, lastTime, unread}
+  let seenMsgIds   = new Set(JSON.parse(sessionStorage.getItem('seenMsgIds')||'[]'));
+
+  window.onload = () => {
+    if (token && myId) { showApp(); loadProfile(); startPolling(); }
+  };
+
+  // ── HELPERS ──
+  function show(id) {
+    ['loginBox','registerBox'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+  }
+  function showApp() {
+    document.getElementById('authWrap').style.display='none';
+    document.getElementById('app').style.display='flex';
+  }
+  function setErr(id,msg){ const e=document.getElementById(id); e.textContent=msg; setTimeout(()=>e.textContent='',4000); }
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function ini(n){ return (n||'?')[0].toUpperCase(); }
+  function fmtTime(ts){ if(!ts)return''; const d=new Date(ts); return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+  function toast(senderName, msg, senderId) {
+    document.querySelectorAll('.toast').forEach(t=>t.remove());
+    const t = document.createElement('div');
+    t.className='toast';
+    t.innerHTML=`<div style="font-size:28px">💬</div><div><div style="font-weight:700;font-size:14px">${esc(senderName)}</div><div style="color:#8696a0;font-size:13px;margin-top:3px">${esc(msg)}</div></div>`;
+    t.onclick = () => {
+      const c = recentChats[senderId];
+      if (c) openChat(senderId, c.username, c.fullName, c.verified);
+      t.remove();
+    };
+    document.body.appendChild(t);
+    setTimeout(()=>t.remove(), 5000);
+  }
+
+  // ── AUTH ──
+  async function login() {
+    const email=document.getElementById('lEmail').value.trim();
+    const pass=document.getElementById('lPass').value.trim();
+    if(!email||!pass) return setErr('lErr','Please fill in all fields');
+    const btn=document.getElementById('lBtn');
+    btn.disabled=true; btn.textContent='Logging in...';
+    try {
+      const res=await fetch(`${API}/api/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+      const data=await res.json();
+      if(data.token){
+        token=data.token;
+        sessionStorage.setItem('cl_token',token);
+        showApp(); await loadProfile(); startPolling();
+      } else setErr('lErr',data.message||'Login failed');
+    } catch(e){ setErr('lErr','❌ Cannot reach server. Is backend running?'); }
+    btn.disabled=false; btn.textContent='Login';
+  }
+
+  async function register() {
+    const name=document.getElementById('rName').value.trim();
+    const user=document.getElementById('rUser').value.trim();
+    const email=document.getElementById('rEmail').value.trim();
+    const pass=document.getElementById('rPass').value.trim();
+    if(!name||!user||!email||!pass) return setErr('rErr','Please fill in all fields');
+    try {
+      const res=await fetch(`${API}/api/auth/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:name,username:user,email,password:pass})});
+      const data=await res.json();
+      if(data.token){ alert('✅ Registered! Please login.'); show('loginBox'); }
+      else setErr('rErr',data.message||'Registration failed');
+    } catch(e){ setErr('rErr','❌ Cannot reach server.'); }
+  }
+
+  function logout() {
+    clearInterval(inboxTimer); clearInterval(msgTimer);
+    sessionStorage.clear(); token=null; myId=null; currentChat=null; recentChats={}; seenMsgIds=new Set();
+    document.getElementById('app').style.display='none';
+    document.getElementById('authWrap').style.display='flex';
+    document.getElementById('lEmail').value='';
+    document.getElementById('lPass').value='';
+    document.getElementById('chatBox').classList.add('hidden');
+    document.getElementById('noChatScreen').classList.remove('hidden');
+  }
+
+  // ── PROFILE ──
+  async function loadProfile() {
+    const res=await fetch(`${API}/api/users/me`,{headers:{'Authorization':'Bearer '+token}});
+    const u=await res.json();
+    myId=u.id; sessionStorage.setItem('cl_id',myId);
+    document.getElementById('myAv').textContent=ini(u.username);
+    document.getElementById('myName').textContent=u.fullName+(u.verified?' ✅':'');
+    document.getElementById('myHandle').textContent='@'+u.username;
+  }
+
+  // ── POLLING ──
+  function startPolling() {
+    pollInbox();
+    inboxTimer = setInterval(pollInbox, 3000);
+  }
+
+  // KEY FIX: poll /inbox to get ALL messages sent TO me, build sidebar automatically
+  async function pollInbox() {
+    try {
+      const res  = await fetch(`${API}/api/chat/inbox`,{headers:{'Authorization':'Bearer '+token}});
+      const inbox = await res.json();
+
+      for (const item of inbox) {
+        const sid = item.senderId;
+        const isCurrentChat = currentChat && currentChat.id === sid;
+        const isNew = !seenMsgIds.has(item.senderId+'_'+item.timestamp);
+
+        // Add/update in recentChats
+        const wasInRecent = !!recentChats[sid];
+        const prevLast    = recentChats[sid]?.lastTime;
+        const isNewer     = !prevLast || new Date(item.timestamp) > new Date(prevLast);
+
+        if (!wasInRecent || isNewer) {
+          const unreadDelta = (!wasInRecent || isNewer) && !isCurrentChat && isNew ? 1 : 0;
+          recentChats[sid] = {
+            fullName:  item.senderName,
+            username:  item.senderUsername,
+            verified:  item.verified,
+            lastMsg:   item.lastMessage,
+            lastTime:  item.timestamp,
+            unread:    isCurrentChat ? 0 : (recentChats[sid]?.unread||0) + unreadDelta
+          };
+
+          // Show toast for new message not from current chat
+          if (!isCurrentChat && isNew) {
+            toast(item.senderName, item.lastMessage, sid);
+          }
+          seenMsgIds.add(sid+'_'+item.timestamp);
+          sessionStorage.setItem('seenMsgIds', JSON.stringify([...seenMsgIds]));
+        }
+      }
+
+      // Also poll open chat messages
+      if (currentChat) await loadMessages();
+
+      renderSidebar();
+    } catch(e){ console.error('Inbox poll error',e); }
+  }
+
+  // ── SIDEBAR ──
+  function renderSidebar() {
+    const list = document.getElementById('contactList');
+    const q    = document.getElementById('searchInput').value.trim();
+    if (q) return; // don't overwrite search results
+
+    const entries = Object.entries(recentChats).sort((a,b)=>new Date(b[1].lastTime)-new Date(a[1].lastTime));
+    if (!entries.length) {
+      list.innerHTML=`<div class="empty-contacts"><div class="big-icon">💬</div><div style="font-size:15px;font-weight:500;color:#e9edef;">No conversations yet</div><div style="font-size:13px;">Search for a user to start chatting</div></div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([uid,c])=>`
+      <div class="contact-item ${currentChat&&currentChat.id===uid?'active':''}" onclick="openChat('${uid}','${esc(c.username)}','${esc(c.fullName)}',${c.verified||false})">
+        <div class="av">${ini(c.username)}</div>
+        <div class="contact-info">
+          <div class="contact-row">
+            <div class="cname">${esc(c.fullName)}${c.verified?'<span class="bv">✅</span>':''}</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="ctime">${fmtTime(c.lastTime)}</div>
+              ${c.unread>0&&(!currentChat||currentChat.id!==uid)?`<div class="cunread">${c.unread}</div>`:''}
+            </div>
+          </div>
+          <div class="clast">${esc(c.lastMsg||'')}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── SEARCH ──
+  let searchT=null;
+  function onSearch(q) {
+    clearTimeout(searchT);
+    if (!q.trim()) { renderSidebar(); return; }
+    searchT = setTimeout(async ()=>{
+      try {
+        const res=await fetch(`${API}/api/users/search?query=${encodeURIComponent(q)}`,{headers:{'Authorization':'Bearer '+token}});
+        const users=await res.json();
+        const list=document.getElementById('contactList');
+        if (!users.length){ list.innerHTML=`<div class="empty-contacts"><div class="big-icon">🔍</div><div>No users found</div></div>`; return; }
+        list.innerHTML=users.map(u=>`
+          <div class="contact-item ${currentChat&&currentChat.id===u.id?'active':''}" onclick="openChat('${u.id}','${esc(u.username)}','${esc(u.fullName||u.username)}',${u.verified})">
+            <div class="av">${ini(u.username)}</div>
+            <div class="contact-info">
+              <div class="contact-row"><div class="cname">${esc(u.fullName||u.username)}${u.verified?'<span class="bv">✅</span>':''}</div></div>
+              <div class="clast">@${esc(u.username)}</div>
+            </div>
+          </div>`).join('');
+      } catch(e){}
+    },300);
+  }
+
+  // ── CHAT ──
+  async function openChat(uid, uname, fname, verified) {
+    currentChat={id:uid,username:uname,fullName:fname,verified};
+    if (recentChats[uid]) recentChats[uid].unread=0;
+    else recentChats[uid]={fullName:fname,username:uname,verified,lastMsg:'',lastTime:null,unread:0};
+
+    document.getElementById('noChatScreen').classList.add('hidden');
+    const box=document.getElementById('chatBox');
+    box.classList.remove('hidden'); box.style.display='flex';
+    document.getElementById('chatAv').textContent=ini(uname);
+    document.getElementById('chatName').innerHTML=esc(fname)+(verified?' <span class="bv">✅</span>':'');
+    renderSidebar();
+    await loadMessages();
+  }
+
+  async function loadMessages() {
+    if (!currentChat) return;
+    try {
+      const res=await fetch(`${API}/api/chat/history?otherUserId=${currentChat.id}`,{headers:{'Authorization':'Bearer '+token}});
+      const data=await res.json();
+      const all=[
+        ...(data.sent||[]).map(m=>({...m,type:'sent'})),
+        ...(data.received||[]).map(m=>({...m,type:'received'}))
+      ].sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+      renderMessages(all);
+    } catch(e){}
+  }
+
+  function renderMessages(all) {
+    const div=document.getElementById('messages');
+    const atBottom=div.scrollHeight-div.scrollTop-div.clientHeight<80;
+    if (!all.length){ div.innerHTML=`<div style="text-align:center;color:#8696a0;padding:40px 0">No messages yet — say hello! 👋</div>`; return; }
+    let html='',lastDate='';
+    all.forEach(m=>{
+      const d=new Date(m.timestamp);
+      const day=d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+      if(day!==lastDate){ html+=`<div class="date-divider"><span>${day}</span></div>`; lastDate=day; }
+      const time=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+      html+=`<div class="bubble-wrap ${m.type}"><div class="bubble ${m.type}"><div class="btext">${esc(m.message)}</div><div class="btime">${time}</div></div></div>`;
+    });
+    div.innerHTML=html;
+    if(atBottom) div.scrollTop=div.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const input=document.getElementById('msgInput');
+    const text=input.value.trim();
+    if(!text||!currentChat) return;
+    input.value='';
+    try {
+      await fetch(`${API}/api/chat/send`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({receiverId:currentChat.id,message:text})});
+      if(recentChats[currentChat.id]){ recentChats[currentChat.id].lastMsg=text; recentChats[currentChat.id].lastTime=new Date().toISOString(); }
+      await loadMessages();
+      renderSidebar();
+    } catch(e){ alert('Failed to send'); }
+  }
+
+  // ── VERIFY ──
+  function showVerifyModal(){ document.getElementById('verifyModal').classList.remove('hidden'); }
+  function hideVerifyModal(){ document.getElementById('verifyModal').classList.add('hidden'); }
+  async function verifySocial(platform) {
+    hideVerifyModal();
+    try {
+      await fetch(`${API}/api/users/verify-social`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({platform})});
+      alert(`✅ Verified with ${platform}! You now have a badge.`);
+      loadProfile();
+    } catch(e){ alert('Verification failed'); }
+  }
+</script>
+</body>
+</html>
